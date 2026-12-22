@@ -1,1 +1,219 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A. Hussaini Technology JAMB CBT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#071a35;--blue:#123e72;--gold:#e6b94f;--light:#f3f6fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--light);color:#17243a}
+header{background:var(--navy);color:white;padding:22px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h2{margin:0;color:var(--gold)}
+header small{display:block;margin-top:6px}
+main{max-width:1050px;margin:35px auto;padding:0 18px}
+.card{background:white;padding:25px;border-radius:13px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
+h1,h2,h3{color:var(--navy)}
+input,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;font-size:15px}
+input{border:1px solid #ccd3df}
+button{background:var(--blue);color:white;border:0;font-weight:bold;cursor:pointer}
+button:hover{opacity:.9}
+.gold{background:var(--gold);color:var(--navy)}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.subject{border:1px solid #e1e6ee;padding:18px;border-radius:10px}
+.notice{padding:12px;background:#fff5d9;border-radius:8px;margin:12px 0}
+footer{text-align:center;padding:25px;background:var(--navy);color:white;margin-top:45px}
+#message{font-weight:bold;color:#b04435}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h2>A. HUSSAINI TECHNOLOGY</h2>
+  <small>JAMB CBT • FREE ONLINE PRACTICE</small>
+ </div>
+ <div>08108483888</div>
+</header>
+
+<main>
+ <section id="welcome" class="card">
+  <h1>Welcome to A. Hussaini Technology JAMB CBT</h1>
+  <p>Prepare for your JAMB examination with online practice, mock examinations and performance tracking.</p>
+  <div class="notice">Registration and student access are completely free.</div>
+  <button onclick="show('register')">Create Student Account</button>
+  <button class="gold" onclick="show('login')">Student Login</button>
+ </section>
+
+ <section id="register" class="card hidden">
+  <h2>Create your student account</h2>
+  <input id="regName" placeholder="Full name">
+  <input id="regEmail" type="email" placeholder="Email address">
+  <input id="regPassword" type="password" placeholder="Create password">
+  <button onclick="register()">Register Free</button>
+  <button class="gold" onclick="show('login')">Already registered? Login</button>
+ </section>
+
+ <section id="login" class="card hidden">
+  <h2>Student Login</h2>
+  <input id="loginEmail" type="email" placeholder="Email address">
+  <input id="loginPassword" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <button class="gold" onclick="show('register')">Create Account</button>
+ </section>
+
+ <section id="dashboard" class="hidden">
+  <div class="card">
+   <h2>Student Dashboard</h2>
+   <p>Welcome, <strong id="studentName">Student</strong>!</p>
+   <p>Choose a subject to begin your preparation.</p>
+   <button class="gold" onclick="loadSubjects()">Refresh Subjects</button>
+   <div id="subjects" class="grid"></div>
+   <p id="subjectMessage"></p>
+  </div>
+  <div class="card">
+   <h3>Your account</h3>
+   <p id="studentEmail"></p>
+   <button onclick="logout()">Logout</button>
+  </div>
+ </section>
+
+ <section id="admin" class="hidden">
+  <div class="card">
+   <h2>Administrator Dashboard</h2>
+   <p>Welcome, Website Administrator.</p>
+   <p>Your administrator permissions are verified through Supabase.</p>
+   <h3>Manage JAMB Subjects</h3>
+   <input id="newSubject" placeholder="Enter subject name">
+   <button onclick="addSubject()">Add Subject</button>
+   <div id="adminSubjects"></div>
+   <button onclick="loadSubjects()">Refresh Subjects</button>
+   <button class="gold" onclick="logout()">Logout</button>
+  </div>
+ </section>
+
+ <p id="message"></p>
+</main>
+
+<footer>
+ <strong>A. Hussaini Technology JAMB CBT</strong><br>
+ Mando, Kaduna State, Nigeria<br>
+ 08108483888<br>
+ © 2026 A. Hussaini Technology. All rights reserved.
+</footer>
+
+<script>
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
+const client = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function show(id){
+ ["welcome","register","login","dashboard","admin"].forEach(x=>{
+  document.getElementById(x).classList.add("hidden");
+ });
+ document.getElementById(id).classList.remove("hidden");
+ document.getElementById("message").textContent="";
+}
+
+function message(text){
+ document.getElementById("message").textContent=text;
+}
+
+async function register(){
+ const name=document.getElementById("regName").value.trim();
+ const email=document.getElementById("regEmail").value.trim();
+ const password=document.getElementById("regPassword").value;
+ if(!name||!email||password.length<8){
+  message("Enter your full name, valid email and password of at least 8 characters.");
+  return;
+ }
+ const {error}=await client.auth.signUp({
+  email,password,
+  options:{data:{full_name:name}}
+ });
+ if(error){message(error.message);return;}
+ message("Registration submitted. Check your email if confirmation is required.");
+}
+
+async function login(){
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ if(error){message(error.message);return;}
+ await openDashboard(data.user);
+}
+
+async function openDashboard(user){
+ const {data:profile}=await client.from("profiles")
+  .select("full_name").eq("id",user.id).maybeSingle();
+
+ document.getElementById("studentName").textContent=
+  profile?.full_name || user.user_metadata?.full_name || "Student";
+ document.getElementById("studentEmail").textContent=user.email;
+
+ const {data:role}=await client.from("user_roles")
+  .select("role").eq("user_id",user.id).maybeSingle();
+
+ if(role?.role==="admin"){
+  show("admin");
+  await loadSubjects();
+ }else{
+  show("dashboard");
+  await loadSubjects();
+ }
+}
+
+async function loadSubjects(){
+ const {data,error}=await client.from("subjects")
+  .select("id,name").order("name");
+
+ if(error){
+  message("Could not load subjects: "+error.message);
+  return;
+ }
+ const html=(data||[]).map(s=>
+  `<div class="subject"><h3>${escapeHTML(s.name)}</h3>
+  <p>JAMB practice subject</p></div>`
+ ).join("") || "<p>No subjects have been added yet.</p>";
+
+ document.getElementById("subjects").innerHTML=html;
+ document.getElementById("adminSubjects").innerHTML=html;
+}
+
+async function addSubject(){
+ const name=document.getElementById("newSubject").value.trim();
+ if(!name){message("Enter a subject name.");return;}
+ const {error}=await client.from("subjects").insert({name});
+ if(error){message(error.message);return;}
+ document.getElementById("newSubject").value="";
+ message("Subject added successfully.");
+ await loadSubjects();
+}
+
+async function logout(){
+ await client.auth.signOut();
+ show("welcome");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+client.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT") show("welcome");
+});
+
+async function start(){
+ const {data}=await client.auth.getSession();
+ if(data.session) await openDashboard(data.session.user);
+}
+start();
+</script>
+</body>
+</html>
